@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+dist-web-server/
+native/target/
+release/
+*.sqlite*
+*.log
+.env
+.env.*
+native/assets/universidad-de-chile.png
+native/reporte-resolucion.txt

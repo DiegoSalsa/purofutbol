@@ -1,0 +1,83 @@
+[[provider]]
+hosts = ["tvf90.com", "www.tvf90.com"]
+extractor = "iframe_source"
+iframe = "/5.php"
+expand = ["/1.php", "/2.php", "/3.php", "/hd.php", "/canal.php", "/canales.php"]
+
+[[provider]]
+hosts = ["tv-90.com", "www.tv-90.com"]
+extractor = "iframe_source"
+iframe = "/5.php"
+
+[[provider]]
+hosts = ["la18hd.su", "www.la18hd.su"]
+extractor = "cdn_peer"
+
+[[provider]]
+hosts = ["streamtp99a.sbs", "streamx723.sbs"]
+extractor = "playback"
+
+[[provider]]
+hosts = ["stream04.lat"]
+extractor = "playback"
+browser_fallback = true
+
+[[provider]]
+hosts = ["streamx99.com", "www.streamx99.com"]
+extractor = "redirect_player"
+[provider.routes]
+"/global1.php" = "https://streamtp99a.sbs/global1.php"
+"/global2.php" = "https://la18hd.su/vivo/canales.php"
+
+[[provider]]
+hosts = ["spf24live.st", "vivolatam1.com"]
+extractor = "econfig"
+
+[[provider]]
+hosts = ["golperutv.xyz", "www.golperutv.xyz", "tarjetarojita.xyz", "www.tarjetarojita.xyz"]
+extractor = "wrapped_player"
+
+[[provider]]
+hosts = ["futbollibre.ch", "www.futbollibre.ch", "fubolazo.com", "www.fubolazo.com"]
+extractor = "source"
+
+[[provider]]
+hosts = ["trendplace.top", "dynbush.net", "pandebut.net", "quotarevival.net", "sportsframe.me"]
+extractor = "browser"
+
+[[provider]]
+hosts = ["frted.futbolenvivo.cfd"]
+extractor = "browser"
+player_frames = ["https://vivo.futbolenvivo.cfd/vivo/stream/"]
+
+# Entradas estables recuperadas del historial M3U de PuroFútbol.
+
+[[saved_channel]]
+name = "TNT Sports Premium ArgentinaHD (1080p)"
+url = "http://181.78.79.131:8000/play/a0q9"
+transport_stream = true
+
+[[saved_channel]]
+name = "TNT Sports (480p)"
+url = "http://209.45.101.130:8040/play/a03s/index.m3u8"
+transport_stream = false
+
+[[channel]]
+key = "espn"
+name = "ESPN"
+references = ["https://la18hd.su/vivo/canal.php?stream=espn", "https://tvf90.com/3.php?stream=espn"]
+
+[[channel]]
+key = "tudn"
+name = "TUDN"
+references = ["https://tvf90.com/3.php?stream=tudn"]
+
+[[channel]]
+key = "tnt-ar"
+name = "TNT Sports Argentina"
+references = ["https://streamtp99a.sbs/global1.php?stream=tntar"]
+
+[[saved_channel]]
+name = "TNT Sports (480p)"
+url = "http://205.235.6.29:8000/play/a0xa/index.m3u8"
+transport_stream = false

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "3096",
+    "homeTeam": "Manchester City",
+    "awayTeam": "Arsenal",
+    "leagueName": "Premier League",
+    "date": "2026-11-29",
+    "time": "21:30",
+    "status": "on",
+    "homeTeamLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/382.png",
+    "awayTeamLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/359.png"
+  },
+  {
+    "id": "3098",
+    "homeTeam": "Barcelona",
+    "awayTeam": "Deportivo",
+    "leagueName": "La Liga",
+    "date": "2026-11-29",
+    "time": "20:15",
+    "status": "on",
+    "homeTeamLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/83.png",
+    "awayTeamLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/90.png"
+  }
+]

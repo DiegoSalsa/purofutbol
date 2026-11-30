@@ -1,0 +1,17 @@
+const EVENTOS_DATA = [
+    {
+        clase: "BRA",
+        titulo: "Brasileirão: Internacional vs RB Bragantino",
+        hora: "22:30"
+    },
+    {
+        clase: "BRA",
+        titulo: "Brasileirão: Mirassol vs Athletico-PR",
+        hora: "22:30"
+    },
+    {
+        clase: "BRA",
+        titulo: "Brasileirão: Corinthians vs Grêmio",
+        hora: "22:30"
+    }
+];
