@@ -1,6 +1,9 @@
 param(
     [string] $MakeNsis,
-    [string] $OutputDirectory
+    [string] $OutputDirectory,
+    [string] $SignTool,
+    [string] $Certificate,
+    [string] $TimestampUrl = 'http://timestamp.digicert.com'
 )
 
 $ErrorActionPreference = 'Stop'
