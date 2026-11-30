@@ -60,3 +60,13 @@ La guía web escucha en `http://localhost:4173`. Para abrir el observatorio de E
 El código de PuroFútbol está disponible bajo la [licencia MIT](LICENSE). Las agendas, marcas, escudos y transmisiones pertenecen a sus titulares. Consulta los [avisos de terceros](THIRD-PARTY-NOTICES.md) para conocer los componentes y sus condiciones.
 
 La app consulta las agendas configuradas en `config/sources.ts` y las señales configuradas en `config/resolvers.toml`. El relay del reproductor escucha en loopback durante la reproducción.
+### Firmar el instalador
+
+La compilación pública se entrega sin firma de editor. Para una distribución propia, consigue un certificado de firma de código emitido por una autoridad certificadora o usa Azure Artifact Signing. Un certificado autofirmado sirve para pruebas internas, pero Windows no lo reconocerá como editor público.
+
+Con un certificado PFX y el Windows SDK instalado, configura la contraseña fuera del comando y ejecuta desde PowerShell:
+
+    $env:PUROFUTBOL_CERT_PASSWORD = Read-Host "Contraseña del certificado"
+    .\native\installer\package.ps1 -MakeNsis "C:\Program Files (x86)\NSIS\makensis.exe" -Certificate "C:\certificados\purofutbol.pfx"
+
+El script firma el ejecutable principal, WebView2Loader.dll y el instalador con SHA-256 y marca RFC 3161. Después verifica las firmas antes de escribir el checksum. SignTool es parte del Windows SDK y Microsoft recomienda SHA256, un timestamp RFC 3161 y verificación Authenticode. Documentación de SignTool: https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-sign-a-file
