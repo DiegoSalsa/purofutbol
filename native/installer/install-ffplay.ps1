@@ -7,8 +7,12 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $version = '9.1'
-$source = "https://github.com/GyanD/codexffmpeg/releases/download/$version/ffmpeg-$version-essentials_build.zip"
+$sources = @(
+    "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$version-essentials_build.zip",
+    "https://github.com/GyanD/codexffmpeg/releases/download/$version/ffmpeg-$version-essentials_build.zip"
+)
 $expectedArchive = 'B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD60'
+$maxDownloadAttempts = 3
 $player = Join-Path $InstallDirectory 'ffplay.exe'
 $installedVersion = Join-Path $InstallDirectory 'ffplay.version'
 
@@ -22,13 +26,44 @@ $download = Join-Path ([IO.Path]::GetTempPath()) ("PuroFutbol-ffmpeg-" + [guid]:
 [IO.Directory]::CreateDirectory($download) | Out-Null
 [IO.Directory]::CreateDirectory($InstallDirectory) | Out-Null
 $archive = Join-Path $download 'ffmpeg.zip'
+$partialArchive = Join-Path $download 'ffmpeg.zip.part'
 $pending = Join-Path $InstallDirectory ('ffplay-' + [guid]::NewGuid() + '.tmp')
 
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Write-Output "Descargando FFplay $version desde Gyan."
-    Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $archive -TimeoutSec 900
-    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedArchive) {
+
+    $downloaded = $false
+    foreach ($source in $sources) {
+        for ($attempt = 1; $attempt -le $maxDownloadAttempts -and -not $downloaded; $attempt++) {
+            try {
+                Write-Output "Descargando FFplay $version desde Gyan (intento $attempt de $maxDownloadAttempts)."
+                if (Test-Path -LiteralPath $partialArchive) {
+                    Remove-Item -LiteralPath $partialArchive -Force
+                }
+                Invoke-WebRequest -UseBasicParsing -Uri $source -OutFile $partialArchive -TimeoutSec 900
+                $actualArchive = (Get-FileHash -LiteralPath $partialArchive -Algorithm SHA256).Hash
+                if ($actualArchive -ne $expectedArchive) {
+                    Remove-Item -LiteralPath $partialArchive -Force
+                    if ($attempt -eq $maxDownloadAttempts) {
+                        Write-Output "La descarga recibida desde $source no coincide con la suma esperada."
+                    }
+                    continue
+                }
+                Move-Item -LiteralPath $partialArchive -Destination $archive -Force
+                $downloaded = $true
+            } catch {
+                if (Test-Path -LiteralPath $partialArchive) {
+                    Remove-Item -LiteralPath $partialArchive -Force
+                }
+                if ($attempt -eq $maxDownloadAttempts) {
+                    Write-Output "No se pudo descargar FFplay desde $source en $maxDownloadAttempts intentos."
+                }
+            }
+        }
+        if ($downloaded) { break }
+    }
+
+    if (-not $downloaded) {
         throw 'La suma SHA-256 de la descarga no coincide.'
     }
 
@@ -55,5 +90,6 @@ try {
 } finally {
     if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending -Force }
     if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
-    Remove-Item -LiteralPath $download -Force
+    if (Test-Path -LiteralPath $partialArchive) { Remove-Item -LiteralPath $partialArchive -Force }
+    if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Recurse -Force }
 }
