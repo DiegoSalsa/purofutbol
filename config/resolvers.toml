@@ -50,6 +50,44 @@ hosts = ["frted.futbolenvivo.cfd"]
 extractor = "browser"
 player_frames = ["https://vivo.futbolenvivo.cfd/vivo/stream/"]
 
+[[provider]]
+hosts = ["streamxhd1.com", "www.streamxhd1.com"]
+extractor = "browser"
+player_frames = ["https://streamxhd1.com/live2.php?stream=max2"]
+
+[[provider]]
+hosts = ["tiroalblanco.sbs", "www.tiroalblanco.sbs"]
+extractor = "wrapped_player"
+
+[[provider]]
+hosts = ["rojadirectastream.net", "rojadirectago.city"]
+extractor = "wrapped_player"
+
+[[provider]]
+hosts = ["pirlotv.la", "pirlotv3.pl", "pirlotv.fyi"]
+extractor = "wrapped_player"
+
+[[provider]]
+hosts = ["cdplay.live"]
+extractor = "wrapped_player"
+
+[[provider]]
+hosts = ["104game.click"]
+extractor = "browser"
+
+[[provider]]
+hosts = ["playvi.org"]
+extractor = "browser"
+player_frames = ["https://playvi.org/tntchilehd.php"]
+
+[[provider]]
+hosts = ["librefutbol.cloud", "www.librefutbol.cloud"]
+extractor = "iframe_source"
+
+[[provider]]
+hosts = ["deporflix.pe", "deporflix.co", "deporflix.org"]
+extractor = "iframe_source"
+
 # Entradas estables recuperadas del historial M3U de PuroFútbol.
 
 [[saved_channel]]
@@ -80,4 +118,50 @@ references = ["https://streamtp99a.sbs/global1.php?stream=tntar"]
 [[saved_channel]]
 name = "TNT Sports (480p)"
 url = "http://205.235.6.29:8000/play/a0xa/index.m3u8"
+transport_stream = false
+
+[[channel]]
+key = "tnt-cl-premium"
+name = "TNT Sports Premium Chile"
+references = [
+  "https://la18hd.su/vivo/canales.php?stream=tntsportschile",
+  "https://streamxhd1.com/live2.php?stream=max2",
+  "https://pirlotv.la/en-vivo/tnt-sports-chile.php",
+  "https://librefutbol.cloud/en-vivo/tnt-sports-chile",
+  "https://deporflix.pe/canales/tnt-sports-chile/"
+]
+
+[[saved_channel]]
+name = "TNT Sports Premium HD (play-fulltv)"
+url = "https://play-fulltv.com.ar/playtvpre/tntsportschile.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "TNT Sports Premium HD (1080p)"
+url = "http://205.235.6.29:8000/play/a104/index.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "TNT Sports Premium SD"
+url = "http://195.178.110.110/tntsports/index.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "TVN (1080p)"
+url = "https://iptv.bitred.cl/tvn/index.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "Canal 13 (1080p)"
+url = "http://15.204.246.24:8080/Canal13HD/index.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "Chilevision (1080p)"
+url = "http://15.204.246.24:8080/CHVHD/index.m3u8"
+transport_stream = false
+
+[[saved_channel]]
+name = "TV+ (1080p)"
+url = "https://jireh-8-hls-video-us-isp.dps.live/hls-video/ey6283je82983je9823je8jowowiekldk9838274/tvmas/tvmas.smil/playlist.m3u8"
 transport_stream = false
