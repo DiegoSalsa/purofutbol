@@ -1,6 +1,8 @@
 param(
     [string] $MakeNsis,
     [string] $OutputDirectory,
+    [Parameter(Mandatory = $true)]
+    [string] $PlayerDirectory,
     [string] $SignTool,
     [string] $Certificate,
     [string] $TimestampUrl = 'http://timestamp.digicert.com'
@@ -12,6 +14,17 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $manifest = Join-Path $repo 'native/Cargo.toml'
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo 'release/native' }
 $OutputDirectory = [IO.Directory]::CreateDirectory($OutputDirectory).FullName
+$PlayerDirectory = (Resolve-Path -LiteralPath $PlayerDirectory).Path
+$playerSources = 'PuroFutbol-FFplay-fuentes.tar'
+foreach ($file in @('ffplay.exe', 'SDL2.dll', 'FFmpeg-LICENSE.txt', 'SDL2-LICENSE.txt', $playerSources)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $PlayerDirectory $file) -PathType Leaf)) {
+        throw "Falta $file. Ejecuta build-ffplay.sh antes de empaquetar."
+    }
+}
+$playerVersion = & (Join-Path $PlayerDirectory 'ffplay.exe') -version
+if ($LASTEXITCODE -ne 0 -or ($playerVersion | Select-Object -First 1) -notmatch '^ffplay version 9\.1\s') {
+    throw 'El reproductor debe ser la compilación empaquetada de FFplay 9.1 para Windows x64.'
+}
 
 if (-not $MakeNsis) {
     $onPath = Get-Command makensis.exe -ErrorAction SilentlyContinue
@@ -59,26 +72,37 @@ Sign-PeFile $exe 'PuroFútbol'
 if (Test-Path -LiteralPath $loader) { Sign-PeFile $loader 'PuroFútbol WebView2 loader' }
 
 $work = [IO.Directory]::CreateDirectory((Join-Path $OutputDirectory 'build')).FullName
-$bootstrapper = Join-Path $work 'MicrosoftEdgeWebview2Setup.exe'
-if (-not (Test-Path -LiteralPath $bootstrapper)) {
-    $pending = "$bootstrapper.tmp"
-    try {
-        Invoke-WebRequest -UseBasicParsing -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $pending -TimeoutSec 30
-        Move-Item -LiteralPath $pending -Destination $bootstrapper
-    } finally {
-        if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending -Force }
+$runtime = Join-Path $work 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+$pending = Join-Path $work 'WebView2-download.exe'
+$downloadRuntime = -not (Test-Path -LiteralPath $runtime)
+try {
+    $runtimeToVerify = $runtime
+    if ($downloadRuntime) {
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124701' -OutFile $pending -TimeoutSec 600
+        $runtimeToVerify = $pending
     }
-}
-$signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
-if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
-    throw 'El instalador de WebView2 no tiene una firma valida de Microsoft.'
+    $signature = Get-AuthenticodeSignature -LiteralPath $runtimeToVerify
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
+        throw 'El instalador de WebView2 no tiene una firma válida de Microsoft.'
+    }
+    if ($downloadRuntime) {
+        Move-Item -LiteralPath $pending -Destination $runtime
+    }
+} finally {
+    if ($downloadRuntime -and (Test-Path -LiteralPath $pending)) { Remove-Item -LiteralPath $pending -Force }
 }
 
 $output = Join-Path $OutputDirectory 'PuroFutbol-Setup-x64.exe'
-& $MakeNsis "/DOUTPUT_PATH=$output" "/DAPP_VERSION=$($package.version)" "/DPROJECT_DIR=$repo" "/DBUILD_DIR=$buildDirectory" "/DRUNTIME_INSTALLER=$bootstrapper" (Join-Path $PSScriptRoot 'PuroFutbol.nsi')
+& $MakeNsis "/DOUTPUT_PATH=$output" "/DAPP_VERSION=$($package.version)" "/DPROJECT_DIR=$repo" "/DBUILD_DIR=$buildDirectory" "/DPLAYER_DIR=$PlayerDirectory" "/DRUNTIME_INSTALLER=$runtime" (Join-Path $PSScriptRoot 'PuroFutbol.nsi')
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el instalador.' }
 Sign-PeFile $output 'PuroFútbol installer'
 
-$checksum = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()
-Set-Content -LiteralPath "$output.sha256" -Encoding Ascii -Value "$checksum  PuroFutbol-Setup-x64.exe"
+$sourcesOutput = Join-Path $OutputDirectory $playerSources
+if ($PlayerDirectory -ne $OutputDirectory) {
+    Copy-Item -LiteralPath (Join-Path $PlayerDirectory $playerSources) -Destination $sourcesOutput -Force
+}
+foreach ($artifact in @($output, $sourcesOutput)) {
+    $checksum = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -LiteralPath "$artifact.sha256" -Encoding Ascii -Value "$checksum  $(Split-Path -Leaf $artifact)"
+}
 Write-Output $output

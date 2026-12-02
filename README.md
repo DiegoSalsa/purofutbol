@@ -7,10 +7,10 @@ Guía deportiva para Windows con el calendario en hora de Chile y un reproductor
 ## Instalar y usar
 
 1. En Windows 10 u 11 de 64 bits, pulsa **Descargar el instalador** y abre el archivo con doble clic.
-2. Pulsa **Siguiente** e **Instalar**. Mantén la conexión a Internet mientras el asistente prepara el reproductor.
+2. Pulsa **Siguiente** e **Instalar**. El archivo ya trae el reproductor y el componente de Windows que necesita la app.
 3. Pulsa **Terminar** con **Abrir PuroFútbol** marcado. Después puedes abrir la aplicación desde el menú Inicio.
 
-El archivo `.exe` se puede compartir directamente. La instalación y la consulta de agendas y transmisiones requieren Internet. La aplicación funciona con una cuenta local de Windows y la descarga pública de GitHub está disponible sin iniciar sesión. El instalador público se distribuye sin firma de editor.
+Una vez descargado, puedes instalar PuroFútbol sin conexión. Para ver las agendas en directo y reproducir transmisiones sí necesitas Internet. La descarga pública está disponible sin iniciar sesión. El instalador público se distribuye sin firma de editor.
 
 | Sección | Qué puedes hacer |
 |---|---|
@@ -34,13 +34,14 @@ La ejecución desde el código usa `ffplay.exe` junto al ejecutable o en `PATH`.
 
 ### Generar el instalador
 
-Con [NSIS 3](https://nsis.sourceforge.io/Download) instalado, ejecuta desde PowerShell:
+Prepara FFplay en Linux o WSL con `curl`, `make`, `nasm`, `pkg-config` y el compilador `x86_64-w64-mingw32-gcc-win32`. Desde la raíz del repositorio en PowerShell con WSL y [NSIS 3](https://nsis.sourceforge.io/Download) instalados:
 
 ```powershell
-.\native\installer\package.ps1
+wsl --exec sh ./native/installer/build-ffplay.sh ./release/native/player
+.\native\installer\package.ps1 -PlayerDirectory ./release/native/player
 ```
 
-El comando genera `release/native/PuroFutbol-Setup-x64.exe` y su archivo `.sha256`. Si NSIS está en otra carpeta, puedes indicar la ubicación de `makensis.exe` con `-MakeNsis`.
+La compilación genera `PuroFutbol-Setup-x64.exe`, `PuroFutbol-FFplay-fuentes.tar` y sus archivos SHA-256 en `release/native/`. Publica el archivo con las fuentes de FFplay en la misma versión que el instalador. La descarga para instalar PuroFútbol es el archivo `.exe`. Si NSIS está en otra carpeta, puedes indicar la ubicación de `makensis.exe` con `-MakeNsis`.
 
 ## Guía web
 
@@ -67,6 +68,6 @@ La compilación pública se entrega sin firma de editor. Para una distribución 
 Con un certificado PFX y el Windows SDK instalado, configura la contraseña fuera del comando y ejecuta desde PowerShell:
 
     $env:PUROFUTBOL_CERT_PASSWORD = Read-Host "Contraseña del certificado"
-    .\native\installer\package.ps1 -MakeNsis "C:\Program Files (x86)\NSIS\makensis.exe" -Certificate "C:\certificados\purofutbol.pfx"
+    .\native\installer\package.ps1 -PlayerDirectory ./release/native/player -MakeNsis "C:\Program Files (x86)\NSIS\makensis.exe" -Certificate "C:\certificados\purofutbol.pfx"
 
 El script firma el ejecutable principal, WebView2Loader.dll y el instalador con SHA-256 y marca RFC 3161. Después verifica las firmas antes de escribir el checksum. SignTool es parte del Windows SDK y Microsoft recomienda SHA256, un timestamp RFC 3161 y verificación Authenticode. Documentación de SignTool: https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-sign-a-file

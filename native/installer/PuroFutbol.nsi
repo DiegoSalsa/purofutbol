@@ -13,7 +13,7 @@ OutFile "${OUTPUT_PATH}"
 InstallDir "$LOCALAPPDATA\Programs\PuroFutbolNative"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+SetCompressor lzma
 ShowInstDetails hide
 AllowSkipFiles off
 
@@ -39,6 +39,15 @@ Function .onInit
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
     MessageBox MB_ICONSTOP "PuroFútbol requiere Windows 10 u 11 de 64 bits." /SD IDOK
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+
+  System::Call 'kernel32::CreateMutexW(p0, i0, w "Local\PuroFutbol.Setup") p.r0 ?e'
+  Pop $1
+  ${If} $0 == 0
+  ${OrIf} $1 == 183
+    MessageBox MB_ICONEXCLAMATION "Ya hay una instalación de PuroFútbol en curso. Termina esa instalación antes de abrir otra." /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}
@@ -69,45 +78,41 @@ app_retry:
     FileClose $1
   ${EndIf}
 
-  InitPluginsDir
-  SetOutPath "$PLUGINSDIR"
-  File "${RUNTIME_INSTALLER}"
-  File "install-ffplay.ps1"
-
 webview_retry:
   Call WebViewVersion
   ${If} $0 == ""
   ${OrIf} $0 == "0.0.0.0"
-    DetailPrint "Instalando Microsoft Edge WebView2..."
-    ExecWait '"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" /silent /install'
+    DetailPrint "Preparando la ventana de PuroFútbol..."
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR"
+    SetCompress off
+    File /oname=WebView2-Setup.exe "${RUNTIME_INSTALLER}"
+    SetCompress auto
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\WebView2-Setup.exe" /silent /install' $1
+    ${If} ${Errors}
+      StrCpy $1 "inicio"
+    ${EndIf}
     Call WebViewVersion
     ${If} $0 == ""
     ${OrIf} $0 == "0.0.0.0"
-      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "No se pudo preparar la ventana de PuroFútbol. Comprueba tu conexión y pulsa Reintentar." /SD IDCANCEL IDRETRY webview_retry
+      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "Windows no pudo instalar el componente que necesita PuroFútbol para abrirse. Pulsa Reintentar. Si vuelve a ocurrir, comparte el código $1." /SD IDCANCEL IDRETRY webview_retry
       SetErrorLevel 1
       Abort
     ${EndIf}
-  ${EndIf}
-
-ffplay_retry:
-  DetailPrint "Preparando el reproductor de video..."
-  ; Sysnative permite al instalador x86 acceder a PowerShell y curl de 64 bits.
-  ClearErrors
-  ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-ffplay.ps1" -InstallDirectory "$INSTDIR" -LogFile "$PLUGINSDIR\ffplay.log"' $0
-  ${If} ${Errors}
-  ${OrIf} $0 != 0
-    CopyFiles /SILENT "$PLUGINSDIR\ffplay.log" "$TEMP\PuroFutbol-instalacion.log"
-    MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "No se pudo preparar el reproductor. Comprueba tu conexión y pulsa Reintentar." /SD IDCANCEL IDRETRY ffplay_retry
-    SetErrorLevel 1
-    Abort
   ${EndIf}
 
   SetOutPath "$INSTDIR"
   SetOverwrite on
   File /oname=PuroFutbol.exe "${BUILD_DIR}\purofutbol-native.exe"
   File "${BUILD_DIR}\WebView2Loader.dll"
+  File "${PLAYER_DIR}\ffplay.exe"
+  File "${PLAYER_DIR}\SDL2.dll"
+  File "${PLAYER_DIR}\FFmpeg-LICENSE.txt"
+  File "${PLAYER_DIR}\SDL2-LICENSE.txt"
   File "${PROJECT_DIR}\LICENSE"
   File "${PROJECT_DIR}\THIRD-PARTY-NOTICES.md"
+  Delete "$INSTDIR\ffplay.version"
 
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\PuroFútbol.lnk" "$INSTDIR\PuroFutbol.exe"
@@ -127,8 +132,10 @@ Section "Uninstall"
   Delete "$INSTDIR\PuroFutbol.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\ffplay.exe"
+  Delete "$INSTDIR\SDL2.dll"
   Delete "$INSTDIR\ffplay.version"
   Delete "$INSTDIR\FFmpeg-LICENSE.txt"
+  Delete "$INSTDIR\SDL2-LICENSE.txt"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.md"
   Delete "$INSTDIR\Desinstalar.exe"
