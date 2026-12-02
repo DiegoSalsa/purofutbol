@@ -51,31 +51,3 @@ export const guide = {
   verificationConcurrency: 3,
   redirectLimit: 1,
 } as const
-
-export const desktopSources = {
-  calendar: 'https://www.campeonatochileno.cl/pagina-2026/',
-  broadcast: 'https://tntsports.cl/nacional/la-u-visita-a-ohiggins-cuando-a-que-hora-y-donde-ver-en-vivo-20261118-0032.html',
-  currentMatch: {
-    tnt: 'https://tntsports.cl/amp/nacional/Concepcion-vs-La-U-Cuando-juegan-hora-donde-ver-en-vivo-fecha-29-Liga-de-Primera-Mercado-Libre-2026-20261127-0021.html',
-    adn: 'https://prisachile-adn-radio-prod.web.arc-cdn.net/2026/11/29/partidos-del-futbol-chileno-hoy-29-de-noviembre-que-duelos-se-juegan-y-donde-ver-en-vivo-por-TV-y-online/',
-    anfp: 'https://www.campeonatochileno.cl/match/deportes-concepcion-universidad-de-chile-2026-11-29/',
-  },
-  iptv: {
-    repositoryPage: 'https://github.com/iptv-org/iptv/blob/master/streams/cl.m3u',
-    playlist: 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cl.m3u',
-  },
-  demo: {
-    video: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-    videoDocs: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video',
-    hls: nativeMedia.demo,
-    hlsDocs: 'https://github.com/video-dev/hls.js',
-  },
-  official: {
-    hbo: 'https://www.hbomax.com/cl/es/tnt-sports',
-    tnt: 'https://tntsports.cl/site/programacion-tntsports-premium/',
-  },
-  rdapRegistry: 'https://data.iana.org/rdap/dns.json',
-  asnRegistry: 'origin.asn.cymru.com',
-  asnNames: 'asn.cymru.com',
-  knownSource: 'https://la18hd.su/',
-} as const

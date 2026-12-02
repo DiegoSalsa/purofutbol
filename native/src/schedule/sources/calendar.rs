@@ -4,7 +4,7 @@ use serde_json::Value;
 
 pub fn calendar() -> net::Result<Vec<Event>> {
     Ok(rows(
-        parse(include_str!("../../../../electron/calendar-2026.json"))?,
+        parse(include_str!("../../../../config/calendar-2026.json"))?,
         |row: Vec<Value>| {
             let (home, away) = (row.get(1)?.as_str()?, row.get(2)?.as_str()?);
             let at = row.get(5)?.as_str()?.parse().ok()?;

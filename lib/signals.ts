@@ -1,6 +1,6 @@
 import { guide } from '../config/sources.ts'
-import { manifestMetadata } from '../electron/manifest.ts'
-import { publicHost } from '../electron/privacy.ts'
+import { manifestMetadata } from './manifest.ts'
+import { publicHost } from './public-url.ts'
 import type { Signal } from './guide-model.ts'
 
 export function safeHttps(raw: string) {

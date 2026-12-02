@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import calendar from '../../electron/calendar-2026.json' with { type: 'json' }
+import calendar from '../../config/calendar-2026.json' with { type: 'json' }
 import { makeEvent } from '../events.ts'
 import type { Event, Source } from '../guide-model.ts'
 

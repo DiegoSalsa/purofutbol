@@ -1,30 +1,22 @@
 {
   "name": "purofutbol",
-  "productName": "PuroFutbol",
-  "version": "1.2.10",
-  "description": "Observatorio privado de transmisiones deportivas",
+  "version": "1.2.11",
+  "description": "Guía deportiva web de PuroFútbol",
   "author": "PuroFutbol",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.js",
   "scripts": {
-    "build": "tsc --noEmit && vite build && esbuild electron/main.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-electron/main.js && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/preload.cjs && esbuild electron/player.ts --bundle --platform=browser --format=iife --minify --outfile=dist-electron/player.js && esbuild server/start.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-web-server/start.js",
-    "start": "npm run build && electron .",
+    "build": "tsc --noEmit && vite build && esbuild server/start.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-web-server/start.js",
     "dev:web": "vite",
     "start:web": "node dist-web-server/start.js",
-    "test": "node --import tsx --test test/*.test.ts",
-    "test:electron": "npm run build && electron . --smoke-test",
-    "dist": "npm run build && electron-builder --win nsis"
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "cheerio": "^1.2.0",
     "ipaddr.js": "^2.4.0",
-    "robots-parser": "^3.0.1",
-    "tldts": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,57 +25,13 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "6.3.0",
-    "electron": "45.4.1",
-    "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "hls.js": "1.7.4",
-    "lucide-react": "^1.77.0",
-    "mpegts.js": "1.8.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
     "tsx": "^4.0.0",
     "typescript": "^6.0.0",
     "vite": "8.3.8"
-  },
-  "build": {
-    "appId": "local.signalscope.desktop",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "dist-electron/main.js",
-      "dist-electron/preload.cjs",
-      "dist-electron/player.js",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "node_modules/hls.js/LICENSE",
-        "to": "licenses/hls.js.txt"
-      },
-      {
-        "from": "node_modules/mpegts.js/LICENSE",
-        "to": "licenses/mpegts.js.txt"
-      }
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "signExecutable": false,
-      "icon": "build/icon.ico"
-    },
-    "nsis": {
-      "artifactName": "PuroFutbol-Setup-${version}.${ext}",
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
   }
 }

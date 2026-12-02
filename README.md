@@ -10,14 +10,14 @@ Guía deportiva para Windows con el calendario en hora de Chile y un reproductor
 2. Completa el asistente. El instalador incluye la app, descarga FFplay e instala Microsoft Edge WebView2 cuando falta.
 3. Abre **PuroFútbol** desde el menú Inicio. En **La U** puedes consultar el próximo partido del club y en **Canales** puedes abrir una transmisión.
 
-El archivo `.exe` se puede compartir directamente. La instalación y la consulta de agendas y transmisiones requieren Internet. La aplicación funciona con una cuenta local de Windows y la descarga pública de GitHub está disponible sin iniciar sesión. Esta primera versión se distribuye sin firma de editor.
+El archivo `.exe` se puede compartir directamente. La instalación y la consulta de agendas y transmisiones requieren Internet. La aplicación funciona con una cuenta local de Windows y la descarga pública de GitHub está disponible sin iniciar sesión. El instalador público se distribuye sin firma de editor.
 
 | Sección | Qué puedes hacer |
 |---|---|
 | **Partidos** | Explorar siete días de agenda y filtrar por deporte, equipo o liga. |
-| **La U** | Ver el escudo y los próximos partidos de Universidad de Chile con los datos de ESPN. |
+| **La U** | Consultar los partidos de Universidad de Chile, su programación de video y las señales de la agenda. |
 | **Canales** | Elegir un canal independiente del calendario y cambiar de señal desde el panel. |
-| **Reproducción** | Ver señales HLS, MPEG-TS y reproductores WebView2 en el panel de la aplicación. |
+| **Reproducción** | Ver señales HLS, MPEG-TS y reproductores WebView2. Pulsa `F11` para alternar pantalla completa y `Esc` para salir. |
 
 La guía y el calendario de La U consultan sus fuentes cada minuto mientras los usas. La disponibilidad de los partidos y de las señales depende de la programación y de los proveedores que las publican.
 
@@ -42,9 +42,9 @@ Con [NSIS 3](https://nsis.sourceforge.io/Download) instalado, ejecuta desde Powe
 
 El comando genera `release/native/PuroFutbol-Setup-x64.exe` y su archivo `.sha256`. Si NSIS está en otra carpeta, puedes indicar la ubicación de `makensis.exe` con `-MakeNsis`.
 
-## Versiones web y Electron
+## Guía web
 
-El repo también conserva la guía web instalable y el observatorio de transmisiones en Electron. Requieren Node.js 24 o posterior.
+La guía web instalable requiere Node.js 24 o posterior.
 
 ```powershell
 npm ci
@@ -53,7 +53,7 @@ npm run build
 npm run start:web
 ```
 
-La guía web escucha en `http://localhost:4173`. Para abrir el observatorio de Electron usa `npm start`. `npm run dist` genera el instalador de Electron. La edición de Windows que se publica en **Releases** es la nativa en Rust.
+La guía web escucha en `http://localhost:4173`.
 
 ## Licencia y fuentes
 

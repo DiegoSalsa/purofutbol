@@ -10,5 +10,5 @@ export default defineConfig({
     configureServer(server) { server.middlewares.use(guideRequest) },
     configurePreviewServer(server) { server.middlewares.use(guideRequest) },
   }],
-  build: { rolldownOptions: { input: { desktop: 'index.html', guide: 'guide.html' } } },
+  build: { rolldownOptions: { input: 'guide.html' } },
 })

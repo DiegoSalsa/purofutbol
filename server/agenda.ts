@@ -1,5 +1,5 @@
 import { endpoints, guide } from '../config/sources.ts'
-import { fetchPublic } from '../electron/net.ts'
+import { fetchPublic } from './public-fetch.ts'
 import { configuredDays, dayIn, mergeEvents } from '../lib/events.ts'
 import type { Agenda, Event, Source } from '../lib/guide-model.ts'
 import { parseAgenda18 } from '../lib/sources/agenda18.ts'
