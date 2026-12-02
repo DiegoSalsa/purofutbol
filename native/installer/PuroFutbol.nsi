@@ -14,7 +14,8 @@ InstallDir "$LOCALAPPDATA\Programs\PuroFutbolNative"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-ShowInstDetails show
+ShowInstDetails hide
+AllowSkipFiles off
 
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "PuroFútbol"
@@ -55,11 +56,25 @@ FunctionEnd
 
 Section "PuroFútbol"
   SetShellVarContext current
+
+app_retry:
+  ${If} ${FileExists} "$INSTDIR\PuroFutbol.exe"
+    ClearErrors
+    FileOpen $1 "$INSTDIR\PuroFutbol.exe" a
+    ${If} ${Errors}
+      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "Antes de actualizar, cierra PuroFútbol y pulsa Reintentar." /SD IDCANCEL IDRETRY app_retry
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+    FileClose $1
+  ${EndIf}
+
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "${RUNTIME_INSTALLER}"
   File "install-ffplay.ps1"
 
+webview_retry:
   Call WebViewVersion
   ${If} $0 == ""
   ${OrIf} $0 == "0.0.0.0"
@@ -68,17 +83,21 @@ Section "PuroFútbol"
     Call WebViewVersion
     ${If} $0 == ""
     ${OrIf} $0 == "0.0.0.0"
-      MessageBox MB_ICONSTOP "No se pudo instalar WebView2. Comprueba la conexión y vuelve a intentar." /SD IDOK
+      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "No se pudo preparar la ventana de PuroFútbol. Comprueba tu conexión y pulsa Reintentar." /SD IDCANCEL IDRETRY webview_retry
       SetErrorLevel 1
       Abort
     ${EndIf}
   ${EndIf}
 
-  DetailPrint "Preparando FFplay..."
-  nsExec::ExecToLog /TIMEOUT=930000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-ffplay.ps1" -InstallDirectory "$INSTDIR"'
-  Pop $0
-  ${If} $0 != "0"
-    MessageBox MB_ICONSTOP "No se pudo preparar FFplay. Comprueba la conexión y vuelve a intentar." /SD IDOK
+ffplay_retry:
+  DetailPrint "Preparando el reproductor de video..."
+  ; Sysnative permite al instalador x86 acceder a PowerShell y curl de 64 bits.
+  ClearErrors
+  ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-ffplay.ps1" -InstallDirectory "$INSTDIR" -LogFile "$PLUGINSDIR\ffplay.log"' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    CopyFiles /SILENT "$PLUGINSDIR\ffplay.log" "$TEMP\PuroFutbol-instalacion.log"
+    MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "No se pudo preparar el reproductor. Comprueba tu conexión y pulsa Reintentar." /SD IDCANCEL IDRETRY ffplay_retry
     SetErrorLevel 1
     Abort
   ${EndIf}

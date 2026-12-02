@@ -6,9 +6,9 @@ Guía deportiva para Windows con el calendario en hora de Chile y un reproductor
 
 ## Instalar y usar
 
-1. Descarga `PuroFutbol-Setup-x64.exe` y ejecútalo en Windows 10 u 11 de 64 bits.
-2. Completa el asistente. El instalador incluye la app, descarga FFplay e instala Microsoft Edge WebView2 cuando falta.
-3. Abre **PuroFútbol** desde el menú Inicio. En **La U** puedes consultar el próximo partido del club y en **Canales** puedes abrir una transmisión.
+1. En Windows 10 u 11 de 64 bits, pulsa **Descargar el instalador** y abre el archivo con doble clic.
+2. Pulsa **Siguiente** e **Instalar**. Mantén la conexión a Internet mientras el asistente prepara el reproductor.
+3. Pulsa **Terminar** con **Abrir PuroFútbol** marcado. Después puedes abrir la aplicación desde el menú Inicio.
 
 El archivo `.exe` se puede compartir directamente. La instalación y la consulta de agendas y transmisiones requieren Internet. La aplicación funciona con una cuenta local de Windows y la descarga pública de GitHub está disponible sin iniciar sesión. El instalador público se distribuye sin firma de editor.
 
