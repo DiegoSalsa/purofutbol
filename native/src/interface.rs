@@ -443,16 +443,18 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
                 .iter()
                 .filter(|state| matches!(state, Verdict::Browser(_)))
                 .count();
-            let checking = app.verify.is_some();
-            let play_index = app
+            let official = app
                 .statuses
                 .iter()
-                .position(|state| matches!(state, Verdict::Ready(_)))
-                .or_else(|| {
-                    app.statuses
-                        .iter()
-                        .position(|state| matches!(state, Verdict::Browser(_)))
-                });
+                .filter(|state| matches!(state, Verdict::Official(_)))
+                .count();
+            let checking = app.verify.is_some();
+            let play_index = app.statuses.iter().position(|state| {
+                matches!(
+                    state,
+                    Verdict::Ready(_) | Verdict::Browser(_) | Verdict::Official(_)
+                )
+            });
             Frame::new()
                 .fill(CARD)
                 .corner_radius(13.)
@@ -478,10 +480,10 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
                             .add_sized([ui.available_width(), 36.], action("Detener", false))
                             .clicked();
                     } else if let Some(index) = play_index {
-                        let label = if matches!(app.statuses[index], Verdict::Browser(_)) {
-                            "Abrir reproductor web"
-                        } else {
-                            "Reproducir"
+                        let label = match &app.statuses[index] {
+                            Verdict::Official(_) => "Abrir HBO Max",
+                            Verdict::Browser(_) => "Abrir reproductor web",
+                            _ => "Reproducir",
                         };
                         if ui
                             .add_sized([ui.available_width(), 36.], action(label, true))
@@ -508,7 +510,7 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
                                 "canal:tnt",
                                 "TNT Sports",
                                 now,
-                                resolve::saved_channels(),
+                                resolve::tnt_channels(),
                             ));
                         }
                     }
@@ -522,9 +524,11 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new("Señales").size(15.).strong());
                     ui.label(
-                        RichText::new(format!("{ready} listas · {browser} web"))
-                            .size(12.)
-                            .color(MUTED),
+                        RichText::new(format!(
+                            "{ready} listas · {browser} web · {official} oficiales"
+                        ))
+                        .size(12.)
+                        .color(MUTED),
                     );
                 });
                 egui::ScrollArea::vertical()
@@ -548,7 +552,10 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
 }
 
 fn signal_row(ui: &mut Ui, signal: &Signal, state: &Verdict, selected: bool) -> egui::Response {
-    let enabled = matches!(state, Verdict::Ready(_) | Verdict::Browser(_));
+    let enabled = matches!(
+        state,
+        Verdict::Ready(_) | Verdict::Browser(_) | Verdict::Official(_)
+    );
     let size = vec2(ui.available_width(), 51.);
     let (id, rect) = ui.allocate_space(size);
     let response = ui.interact(
@@ -567,9 +574,9 @@ fn signal_row(ui: &mut Ui, signal: &Signal, state: &Verdict, selected: bool) -> 
     };
     let color = match state {
         Verdict::Ready(_) => GREEN,
-        Verdict::Browser(_) => BLUE_LIGHT,
+        Verdict::Browser(_) | Verdict::Official(_) => BLUE_LIGHT,
         Verdict::Dead => RED,
-        Verdict::Unsupported => AMBER,
+        Verdict::Unsupported(_) => AMBER,
         _ => MUTED,
     };
     ui.painter().rect(
@@ -603,7 +610,10 @@ fn signal_row(ui: &mut Ui, signal: &Signal, state: &Verdict, selected: bool) -> 
     } else {
         state.name()
     };
-    let subtitle = host.map_or_else(|| text.to_owned(), |host| format!("{text} · {host}"));
+    let text = state
+        .detail()
+        .map_or_else(|| text.to_owned(), |detail| format!("{text} · {detail}"));
+    let subtitle = host.map_or_else(|| text.clone(), |host| format!("{text} · {host}"));
     single_line(
         ui,
         pos2(x, rect.top() + 27.),
@@ -612,7 +622,10 @@ fn signal_row(ui: &mut Ui, signal: &Signal, state: &Verdict, selected: bool) -> 
         rect.right() - x - 10.,
         color,
     );
-    response.on_hover_text(format!("{} · {}", signal.label, state.name()))
+    let detail = state
+        .detail()
+        .map_or_else(String::new, |reason| format!(" · {reason}"));
+    response.on_hover_text(format!("{} · {}{}", signal.label, state.name(), detail))
 }
 
 fn player_panel(app: &mut App, ui: &mut Ui) -> Option<Rect> {
@@ -646,11 +659,12 @@ fn player_panel(app: &mut App, ui: &mut Ui) -> Option<Rect> {
     if !app.video_visible {
         let message = if app.verify.is_some() || app.player.is_some() {
             "Conectando con la señal…"
-        } else if app
-            .statuses
-            .iter()
-            .any(|status| matches!(status, Verdict::Ready(_) | Verdict::Browser(_)))
-        {
+        } else if app.statuses.iter().any(|status| {
+            matches!(
+                status,
+                Verdict::Ready(_) | Verdict::Browser(_) | Verdict::Official(_)
+            )
+        }) {
             "Elige una señal para reproducir"
         } else {
             "Sin señal disponible"
@@ -677,7 +691,7 @@ fn channels(ui: &mut Ui, now: DateTime<Utc>, selection: &mut Option<Event>) {
                 ui,
                 "TNT",
                 "TNT Sports",
-                "ArgentinaHD 1080p · Alternativas 480p",
+                "HBO Max oficial · ArgentinaHD 1080p · Alternativas 480p",
                 RED,
             )
             .clicked()
@@ -686,7 +700,7 @@ fn channels(ui: &mut Ui, now: DateTime<Utc>, selection: &mut Option<Event>) {
                     "canal:tnt",
                     "TNT Sports",
                     now,
-                    resolve::saved_channels(),
+                    resolve::tnt_channels(),
                 ));
             }
             for entry in resolve::channels() {

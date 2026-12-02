@@ -101,7 +101,7 @@ fn run() -> net::Result<()> {
         // Un registro anterior puede contener el recuento sin las URLs originales.
         let unsupported = results
             .iter()
-            .filter(|v| matches!(v, Verdict::Unsupported))
+            .filter(|v| matches!(v, Verdict::Unsupported(_)))
             .count()
             + event.declared.saturating_sub(event.references.len());
         println!(

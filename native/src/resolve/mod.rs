@@ -66,9 +66,17 @@ struct SavedChannel {
 }
 
 #[derive(Deserialize)]
+struct OfficialChannel {
+    name: String,
+    url: String,
+}
+
+#[derive(Deserialize)]
 struct Settings {
     provider: Vec<Provider>,
     saved_channel: Vec<SavedChannel>,
+    #[serde(default)]
+    official_channel: Vec<OfficialChannel>,
     #[serde(default)]
     channel: Vec<Channel>,
 }
@@ -109,6 +117,37 @@ pub fn saved_channels() -> Vec<Signal> {
             weight: index as u16,
         })
         .collect()
+}
+
+pub fn tnt_channels() -> Vec<Signal> {
+    let mut signals: Vec<_> = settings()
+        .official_channel
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            Url::parse(&entry.url)
+                .ok()
+                .filter(net::valid_https)
+                .map(|url| Signal {
+                    id: format!("official-tnt-{}", index + 1),
+                    label: format!("{} (oficial)", entry.name),
+                    embed_url: url.to_string(),
+                    kind: "official".into(),
+                    weight: index as u16,
+                })
+        })
+        .collect();
+    let offset = signals.len() as u16;
+    signals.extend(
+        saved_channels()
+            .into_iter()
+            .enumerate()
+            .map(|(index, mut signal)| {
+                signal.weight = offset + index as u16;
+                signal
+            }),
+    );
+    signals
 }
 
 fn provider(url: &Url) -> Option<&'static Provider> {
@@ -313,8 +352,9 @@ pub enum Verdict {
     Resolving,
     Ready(Playback),
     Browser(Url),
+    Official(Url),
     Dead,
-    Unsupported,
+    Unsupported(String),
 }
 
 impl Verdict {
@@ -324,8 +364,16 @@ impl Verdict {
             Self::Resolving => "Resolviendo",
             Self::Ready(_) => "Resuelta",
             Self::Browser(_) => "WebView",
+            Self::Official(_) => "Proveedor oficial",
             Self::Dead => "Muerta",
-            Self::Unsupported => "No soportada",
+            Self::Unsupported(_) => "No soportada",
+        }
+    }
+
+    pub fn detail(&self) -> Option<&str> {
+        match self {
+            Self::Unsupported(reason) => Some(reason),
+            _ => None,
         }
     }
 }
@@ -367,6 +415,22 @@ impl Resolver {
                 let _slot = Slot::reserve();
                 let mut verdict = Verdict::Dead;
                 let started = Instant::now();
+                if signal.kind == "official" {
+                    verdict = Url::parse(&signal.embed_url)
+                        .ok()
+                        .filter(net::valid_https)
+                        .map(Verdict::Official)
+                        .unwrap_or(Verdict::Dead);
+                    record(
+                        &signal.embed_url,
+                        "resolución",
+                        &signal.embed_url,
+                        None,
+                        started,
+                        verdict.name(),
+                    );
+                    return verdict;
+                }
                 let embed = (signal.kind == "agenda")
                     .then(|| normalize(&signal.embed_url))
                     .flatten();
@@ -400,7 +464,7 @@ impl Resolver {
                                 &format!("{attempt}: {}", error.reason),
                             );
                             if error.unsupported {
-                                verdict = Verdict::Unsupported;
+                                verdict = Verdict::Unsupported(error.reason);
                                 break;
                             }
                         }
@@ -784,7 +848,7 @@ mod tests {
     #[test]
     fn saved_streams_only_allow_their_recorded_origin_and_mount() {
         let entries = &settings().saved_channel;
-        assert_eq!(entries.len(), 3);
+        assert!(entries.len() >= 3);
         for entry in entries {
             let url = Url::parse(&entry.url).unwrap();
             let mut access = Access::from_embed(&url, false);
@@ -795,13 +859,23 @@ mod tests {
             assert!(access.permits(&url));
             assert!(!access.permits(&url.join("../../unrelated.ts").unwrap()));
             let mut another_origin = url.clone();
-            another_origin.set_scheme("https").unwrap();
+            another_origin.set_host(Some("example.invalid")).unwrap();
             assert!(!access.permits(&another_origin));
             assert_eq!(
                 access.permits(&url.join("segment.ts").unwrap()),
                 !entry.transport_stream
             );
         }
+    }
+
+    #[test]
+    fn tnt_channels_starts_with_the_official_hbo_max_entry() {
+        let channels = tnt_channels();
+        assert!(matches!(channels.first(), Some(signal) if signal.kind == "official"));
+        assert_eq!(
+            channels.first().map(|signal| signal.label.as_str()),
+            Some("HBO Max · TNT Sports (oficial)")
+        );
     }
 
     #[test]

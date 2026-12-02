@@ -88,6 +88,10 @@ extractor = "iframe_source"
 hosts = ["deporflix.pe", "deporflix.co", "deporflix.org"]
 extractor = "iframe_source"
 
+[[official_channel]]
+name = "HBO Max · TNT Sports"
+url = "https://www.hbomax.com/cl/es/tnt-sports"
+
 # Entradas estables recuperadas del historial M3U de PuroFútbol.
 
 [[saved_channel]]
