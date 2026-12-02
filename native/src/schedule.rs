@@ -13,6 +13,13 @@ use url::Url;
 pub struct Agenda {
     pub events: Vec<Event>,
     pub unavailable: Vec<String>,
+    later_transmissions: Vec<Event>,
+}
+
+impl Agenda {
+    pub fn transmission_events(&self) -> impl Iterator<Item = &Event> {
+        self.events.iter().chain(&self.later_transmissions)
+    }
 }
 
 fn load_remote(
@@ -114,14 +121,19 @@ pub fn live(now: DateTime<Utc>) -> Agenda {
         }
         let today = day(now);
         let end = today.checked_add_days(Days::new(7)).unwrap_or(today);
-        let events = merge(all)
-            .into_iter()
-            .filter(|event| (today..end).contains(&day(event.starts_at)))
-            .collect();
-        Agenda {
-            events,
+        let mut agenda = Agenda {
             unavailable,
+            ..Agenda::default()
+        };
+        for event in merge(all) {
+            let date = day(event.starts_at);
+            if (today..end).contains(&date) {
+                agenda.events.push(event);
+            } else if date >= end && (!event.references.is_empty() || !event.signals.is_empty()) {
+                agenda.later_transmissions.push(event);
+            }
         }
+        agenda
     })
 }
 
@@ -137,6 +149,6 @@ pub fn offline(path: &str) -> net::Result<Agenda> {
     }
     Ok(Agenda {
         events: merge(sources::operator(&input)?),
-        unavailable: Vec::new(),
+        ..Agenda::default()
     })
 }

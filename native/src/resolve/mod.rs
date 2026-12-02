@@ -119,7 +119,7 @@ pub fn saved_channels() -> Vec<Signal> {
         .collect()
 }
 
-pub fn tnt_official_channels() -> impl Iterator<Item = (&'static str, Url)> {
+fn tnt_official_channels() -> impl Iterator<Item = (&'static str, Url)> {
     settings().official_channel.iter().filter_map(|entry| {
         Url::parse(&entry.url)
             .ok()

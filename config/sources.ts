@@ -17,10 +17,33 @@ export const nativeMedia = {
   "demo": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
 } as const
 
+// Programación de las semifinales contrastada con ADN Radio y Radio Riquelme.
+// Programación de la fecha 30 contrastada con BioBioChile (2026-12-01).
 export const nativeClub = {
   "teamId": "4139",
   "fixtures": "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/4139/schedule?fixture=true",
-  "crest": "https://a.espncdn.com/i/teamlogos/soccer/500/4139.png"
+  "crest": "https://a.espncdn.com/i/teamlogos/soccer/500/4139.png",
+  "coverage": [
+    {
+      "eventId": "401936514",
+      "day": "2026-12-03",
+      "video": "TV: TNT Sports Premium · Streaming: HBO Max",
+      "radio": [
+        {"name": "ADN Deportes", "url": "https://www.adnradio.cl/?autoplay=true"},
+        {"name": "Radio Riquelme", "url": "https://radioriquelme.cl/podcast/en-vivo/"}
+      ]
+    },
+    {
+      "eventId": "401850714",
+      "day": "2026-12-06",
+      "video": "Streaming: HBO Max"
+    },
+    {
+      "eventId": "401936513",
+      "day": "2026-12-10",
+      "video": "TV: TNT Sports Premium · Streaming: HBO Max"
+    }
+  ]
 } as const
 
 export const guide = {

@@ -1,5 +1,5 @@
 use crate::{
-    config::config,
+    config::{ClubCoverage, config},
     model::{Event, day, slug},
     net,
 };
@@ -23,7 +23,7 @@ pub struct Fixture {
     pub live: bool,
     pub competition: String,
     pub phase: Option<&'static str>,
-    league_slug: String,
+    id: String,
 }
 
 impl Fixture {
@@ -34,14 +34,18 @@ impl Fixture {
         )
     }
 
-    pub fn has_tnt_coverage(&self) -> bool {
-        matches!(self.league_slug.as_str(), "chi.1" | "chi.copa_chi")
+    pub fn coverage(&self) -> Option<&'static ClubCoverage> {
+        config()
+            .club
+            .coverage
+            .iter()
+            .find(|coverage| coverage.event_id == self.id && coverage.day == self.day)
     }
 
-    pub fn transmissions(&self, agenda: &[Event]) -> Option<Event> {
+    pub fn transmissions<'a>(&self, agenda: impl IntoIterator<Item = &'a Event>) -> Option<Event> {
         let home = team_key(&self.home);
         let away = team_key(&self.away);
-        let mut matches = agenda.iter().filter(|event| {
+        let mut matches = agenda.into_iter().filter(|event| {
             (!event.references.is_empty() || !event.signals.is_empty())
                 && matches!(event.sport.as_str(), "futbol" | "otros")
                 && day(event.starts_at) == self.day
@@ -270,7 +274,7 @@ impl ApiFixture {
             live: status.state == "in",
             competition,
             phase,
-            league_slug: self.league.slug.clone(),
+            id: self.id.clone(),
         })
     }
 }
@@ -337,7 +341,7 @@ mod tests {
 
     #[test]
     fn combines_agenda_sources_for_the_correct_club_fixture() {
-        let mut game = event("123", "2026-12-06T21:00Z", "STATUS_SCHEDULED", true);
+        let game = event("123", "2026-12-06T21:00Z", "STATUS_SCHEDULED", true);
         let now = "2026-12-01T21:00:00Z".parse().unwrap();
         let agenda_event = |home: &str, away: &str, time: &str, path: &str| {
             serde_json::from_value::<Event>(json!({
@@ -379,10 +383,9 @@ mod tests {
             correct,
             agenda_event("Universidad de Chile", "Unión La Calera", start, "segunda"),
         ];
-        let feed = json!({"status":"success", "events":[game.clone()]});
+        let feed = json!({"status":"success", "events":[game]});
         let calendar = parse(&feed.to_string(), "4139", now).unwrap();
         let fixture = &calendar.fixtures[0];
-        assert!(fixture.has_tnt_coverage());
         assert!(fixture.transmissions(&cases[..4]).is_none());
         let matched = fixture.transmissions(&cases).unwrap();
         assert_eq!(matched.title, "Universidad de Chile vs Unión La Calera");
@@ -391,10 +394,27 @@ mod tests {
             ["https://example.com/primera", "https://example.com/segunda"]
         );
         assert_eq!(matched.declared, 2);
+    }
 
-        game["league"]["slug"] = json!("conmebol.libertadores");
+    #[test]
+    fn published_coverage_requires_the_exact_fixture_and_date() {
+        let coverage = &config().club.coverage[0];
+        let mut game = event(
+            &coverage.event_id,
+            "2026-12-03T21:00Z",
+            "STATUS_SCHEDULED",
+            true,
+        );
+        let now = "2026-12-01T21:00:00Z".parse().unwrap();
+        let feed = json!({"status":"success", "events":[game.clone()]});
+        let calendar = parse(&feed.to_string(), "4139", now).unwrap();
+        let published = calendar.fixtures[0].coverage().unwrap();
+        assert!(!published.video.is_empty());
+        assert!(published.radio.iter().all(|radio| radio.link().is_some()));
+
+        game["date"] = json!("2026-12-04T21:00Z");
         let feed = json!({"status":"success", "events":[game]});
         let calendar = parse(&feed.to_string(), "4139", now).unwrap();
-        assert!(!calendar.fixtures[0].has_tnt_coverage());
+        assert!(calendar.fixtures[0].coverage().is_none());
     }
 }

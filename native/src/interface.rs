@@ -308,7 +308,7 @@ fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>, selection: &mut Option<
         .id_salt("agenda de la U")
         .show(ui, |ui| {
             for fixture in fixtures {
-                let event = fixture.transmissions(&app.agenda.events);
+                let event = fixture.transmissions(app.agenda.transmission_events());
                 let count = event
                     .as_ref()
                     .map_or(0, |event| resolve::signals(event).len());
@@ -320,7 +320,7 @@ fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>, selection: &mut Option<
 }
 
 fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bool) -> bool {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 114.), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 133.), Sense::hover());
     ui.painter().rect(
         rect,
         13.,
@@ -403,8 +403,19 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bo
         WHITE,
     );
 
+    let coverage = fixture.coverage();
+    if let Some(coverage) = coverage {
+        single_line(
+            ui,
+            pos2(x, rect.top() + 62.),
+            &coverage.video,
+            13.,
+            rect.right() - x - 13.,
+            MUTED,
+        );
+    }
     let actions = Rect::from_min_max(
-        pos2(x, rect.top() + 70.),
+        pos2(x, rect.top() + 86.),
         pos2(rect.right() - 13., rect.bottom() - 10.),
     );
     ui.new_child(egui::UiBuilder::new().max_rect(actions))
@@ -414,20 +425,24 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bo
                     .clicked()
             } else {
                 let status = if loading {
-                    "Consultando señales…"
+                    "Consultando enlaces de video…"
                 } else {
-                    "Sin señales en la agenda"
+                    "Video en la app por verificar"
                 };
                 ui.label(RichText::new(status).size(13.).color(MUTED));
                 false
             };
-            if fixture.has_tnt_coverage() {
-                for (name, url) in resolve::tnt_official_channels() {
+            if let Some(coverage) = coverage {
+                for (radio, url) in coverage
+                    .radio
+                    .iter()
+                    .filter_map(|radio| radio.link().map(|url| (radio, url)))
+                {
                     ui.hyperlink_to(
-                        RichText::new(format!("{name} ↗")).color(BLUE_LIGHT),
+                        RichText::new(format!("Escuchar {} ↗", radio.name)).color(BLUE_LIGHT),
                         url.as_str(),
                     )
-                    .on_hover_text("Programación oficial de TNT Sports · requiere suscripción");
+                    .on_hover_text("Relato anunciado por la emisora para este partido");
                 }
             }
             selected
