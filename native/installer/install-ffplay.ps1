@@ -11,7 +11,10 @@ $sources = @(
     "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$version-essentials_build.zip",
     "https://github.com/GyanD/codexffmpeg/releases/download/$version/ffmpeg-$version-essentials_build.zip"
 )
-$expectedArchive = 'B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD60'
+$expectedArchive = 'B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD'
+if ($expectedArchive -cnotmatch '^[0-9A-F]{64}$') {
+    throw 'La suma SHA-256 configurada para FFplay debe tener 64 caracteres hexadecimales.'
+}
 $maxDownloadAttempts = 3
 $player = Join-Path $InstallDirectory 'ffplay.exe'
 $installedVersion = Join-Path $InstallDirectory 'ffplay.version'
@@ -45,7 +48,7 @@ try {
                 if ($actualArchive -ne $expectedArchive) {
                     Remove-Item -LiteralPath $partialArchive -Force
                     if ($attempt -eq $maxDownloadAttempts) {
-                        Write-Output "La descarga recibida desde $source no coincide con la suma esperada."
+                        Write-Output "La descarga recibida desde $source no coincide con la suma esperada ($actualArchive)."
                     }
                     continue
                 }
@@ -56,7 +59,7 @@ try {
                     Remove-Item -LiteralPath $partialArchive -Force
                 }
                 if ($attempt -eq $maxDownloadAttempts) {
-                    Write-Output "No se pudo descargar FFplay desde $source en $maxDownloadAttempts intentos."
+                    Write-Output "No se pudo descargar FFplay desde $source en $maxDownloadAttempts intentos. $($_.Exception.Message)"
                 }
             }
         }
@@ -64,7 +67,7 @@ try {
     }
 
     if (-not $downloaded) {
-        throw 'La suma SHA-256 de la descarga no coincide.'
+        throw 'No se pudo descargar una copia verificada de FFplay.'
     }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem

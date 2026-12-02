@@ -21,6 +21,7 @@ VIAddVersionKey "ProductName" "PuroFútbol"
 VIAddVersionKey "FileDescription" "Instalador de PuroFútbol para Windows"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 DiegoSalsa and PuroFutbol contributors"
 
 !define MUI_ICON "${PROJECT_DIR}\build\icon.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\PuroFutbol.exe"
