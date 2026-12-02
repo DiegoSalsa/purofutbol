@@ -13,8 +13,10 @@ use purofutbol_native::{
     schedule::{self, Agenda},
 };
 use std::{
+    cell::Cell,
     collections::{HashSet, VecDeque},
     path::PathBuf,
+    rc::Rc,
     sync::mpsc::{self, Receiver},
     thread,
     time::{Duration, Instant},
@@ -73,6 +75,7 @@ struct App {
     playing: Option<usize>,
     requested: Option<usize>,
     video_visible: bool,
+    fullscreen: Rc<Cell<bool>>,
     note: String,
     refresh: Instant,
     stopped: bool,
@@ -110,6 +113,15 @@ fn remember_host(hosts: &mut Vec<String>, host: String) {
     }
 }
 
+fn set_fullscreen(state: &Cell<bool>, ctx: &egui::Context, fullscreen: bool) {
+    if state.replace(fullscreen) != fullscreen {
+        ctx.send_viewport_cmd_to(
+            egui::ViewportId::ROOT,
+            egui::ViewportCommand::Fullscreen(fullscreen),
+        );
+    }
+}
+
 impl App {
     fn new(ctx: &egui::Context, offline: bool) -> Self {
         interface::configure(ctx);
@@ -138,6 +150,7 @@ impl App {
             playing: None,
             requested: None,
             video_visible: false,
+            fullscreen: Rc::default(),
             note: String::new(),
             refresh: Instant::now(),
             stopped: false,
@@ -255,7 +268,8 @@ impl App {
                 Player::open_embedded(playback, &event.title, bounds).map(ActivePlayer::Native)
             }
             Verdict::Browser(url) | Verdict::Official(url) => {
-                WebPlayer::open(url, frame, bounds, ctx).map(ActivePlayer::Web)
+                WebPlayer::open(url, frame, bounds, ctx, Rc::clone(&self.fullscreen))
+                    .map(ActivePlayer::Web)
             }
             _ => return,
         };
@@ -412,6 +426,23 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.tick(ctx);
+        if self.player.is_none() {
+            set_fullscreen(&self.fullscreen, ctx, false);
+        } else {
+            let fullscreen = self.fullscreen.get();
+            let toggle = ctx.input(|input| {
+                input.events.iter().any(|event| {
+                    matches!(
+                        event,
+                        egui::Event::Key { key, pressed: true, repeat: false, .. }
+                            if *key == egui::Key::F11 || (fullscreen && *key == egui::Key::Escape)
+                    )
+                })
+            });
+            if toggle {
+                set_fullscreen(&self.fullscreen, ctx, !fullscreen);
+            }
+        }
         let Some(rect) = interface::draw(self, ctx) else {
             return;
         };

@@ -1,4 +1,4 @@
-use super::{ActivePlayer, App, Section};
+use super::{ActivePlayer, App, Section, set_fullscreen};
 use chrono::{DateTime, Datelike, Days, NaiveDate, Utc};
 use chrono_tz::America::Santiago;
 use eframe::egui::{
@@ -91,6 +91,14 @@ pub fn load_club_crest(ctx: &Context, bytes: &[u8]) -> Option<egui::TextureHandl
 }
 
 pub fn draw(app: &mut App, ctx: &Context) -> Option<Rect> {
+    if app.fullscreen.get() {
+        return Some(
+            egui::CentralPanel::default()
+                .frame(Frame::new().fill(Color32::BLACK))
+                .show(ctx, |ui| ui.max_rect())
+                .inner,
+        );
+    }
     let now = Utc::now();
     let today = model::day(now);
     let mut selection = None;
@@ -635,7 +643,21 @@ fn player_panel(app: &mut App, ui: &mut Ui) -> Option<Rect> {
         Section::Club => "‹  La U",
         Section::Channels => "‹  Canales",
     };
-    if ui.add(action(back, false)).clicked() {
+    let back_clicked = ui
+        .horizontal(|ui| {
+            let back_clicked = ui.add(action(back, false)).clicked();
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let button = ui
+                    .add_enabled(app.player.is_some(), action("Pantalla completa", false))
+                    .on_hover_text("F11 para alternar · Esc para salir");
+                if button.clicked() {
+                    set_fullscreen(&app.fullscreen, ui.ctx(), true);
+                }
+            });
+            back_clicked
+        })
+        .inner;
+    if back_clicked {
         app.browse(section);
         return None;
     }

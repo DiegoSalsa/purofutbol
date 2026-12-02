@@ -4,11 +4,16 @@ use url::Url;
 #[cfg(windows)]
 mod windows {
     use super::*;
+    use crate::set_fullscreen;
     use raw_window_handle::HasWindowHandle;
     use std::{cell::Cell, path::PathBuf, rc::Rc, time::Instant};
     use webview2_com::{
-        Microsoft::Web::WebView2::Win32::ICoreWebView2_2, WebResourceResponseReceivedEventHandler,
-        take_pwstr,
+        AcceleratorKeyPressedEventHandler,
+        Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
+            COREWEBVIEW2_PHYSICAL_KEY_STATUS, ICoreWebView2_2,
+        },
+        WebResourceResponseReceivedEventHandler, take_pwstr,
     };
     use windows_core::{Interface, PWSTR};
     use wry::{
@@ -16,6 +21,10 @@ mod windows {
         WebViewBuilder, WebViewExtWindows,
         dpi::{PhysicalPosition, PhysicalSize},
     };
+
+    // Valores de las teclas virtuales que entrega WebView2.
+    const VK_ESCAPE: u32 = 0x1B;
+    const VK_F11: u32 = 0x7A;
 
     #[derive(Clone, Copy, Default, PartialEq)]
     pub enum Page {
@@ -38,6 +47,7 @@ mod windows {
             parent: &impl HasWindowHandle,
             bounds: VideoBounds,
             ctx: &eframe::egui::Context,
+            fullscreen: Rc<Cell<bool>>,
         ) -> net::Result<Self> {
             if !resolve::webview_permitted(url) {
                 return Err("Reproductor web fuera de la configuración".into());
@@ -88,8 +98,35 @@ mod windows {
             let repaint = ctx.clone();
             // La página sólo se carga después de desactivar el acceso a objetos nativos.
             unsafe {
-                let core = view
-                    .controller()
+                let controller = view.controller();
+                let context = ctx.clone();
+                let mut accelerator_token = 0;
+                controller
+                    .add_AcceleratorKeyPressed(
+                        &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                            let Some(args) = args else { return Ok(()) };
+                            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+                            args.KeyEventKind(&mut kind)?;
+                            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN {
+                                return Ok(());
+                            }
+                            let mut key = 0;
+                            args.VirtualKey(&mut key)?;
+                            let current = fullscreen.get();
+                            if key == VK_F11 || (current && key == VK_ESCAPE) {
+                                args.SetHandled(true)?;
+                                let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+                                args.PhysicalKeyStatus(&mut status)?;
+                                if !status.WasKeyDown.as_bool() {
+                                    set_fullscreen(&fullscreen, &context, !current);
+                                }
+                            }
+                            Ok(())
+                        })),
+                        &mut accelerator_token,
+                    )
+                    .map_err(|error| error.to_string())?;
+                let core = controller
                     .CoreWebView2()
                     .map_err(|error| error.to_string())?;
                 let settings = core.Settings().map_err(|error| error.to_string())?;
