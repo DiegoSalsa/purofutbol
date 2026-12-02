@@ -17,7 +17,7 @@ export const nativeMedia = {
   "demo": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
 } as const
 
-// Programación de las semifinales contrastada con ADN Radio y Radio Riquelme.
+// Programación de las semifinales contrastada con ADN Deportes.
 // Programación de la fecha 30 contrastada con BioBioChile (2026-12-01).
 export const nativeClub = {
   "teamId": "4139",
@@ -27,11 +27,7 @@ export const nativeClub = {
     {
       "eventId": "401936514",
       "day": "2026-12-03",
-      "video": "TV: TNT Sports Premium · Streaming: HBO Max",
-      "radio": [
-        {"name": "ADN Deportes", "url": "https://www.adnradio.cl/?autoplay=true"},
-        {"name": "Radio Riquelme", "url": "https://radioriquelme.cl/podcast/en-vivo/"}
-      ]
+      "video": "TV: TNT Sports Premium · Streaming: HBO Max"
     },
     {
       "eventId": "401850714",

@@ -410,7 +410,6 @@ mod tests {
         let calendar = parse(&feed.to_string(), "4139", now).unwrap();
         let published = calendar.fixtures[0].coverage().unwrap();
         assert!(!published.video.is_empty());
-        assert!(published.radio.iter().all(|radio| radio.link().is_some()));
 
         game["date"] = json!("2026-12-04T21:00Z");
         let feed = json!({"status":"success", "events":[game]});

@@ -26,20 +26,6 @@ pub struct ClubCoverage {
     pub event_id: String,
     pub day: NaiveDate,
     pub video: String,
-    #[serde(default)]
-    pub radio: Vec<Radio>,
-}
-
-#[derive(Deserialize)]
-pub struct Radio {
-    pub name: String,
-    pub url: String,
-}
-
-impl Radio {
-    pub fn link(&self) -> Option<Url> {
-        Url::parse(&self.url).ok().filter(crate::net::valid_https)
-    }
 }
 
 #[derive(Deserialize)]

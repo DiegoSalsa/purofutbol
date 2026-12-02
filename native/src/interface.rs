@@ -403,8 +403,7 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bo
         WHITE,
     );
 
-    let coverage = fixture.coverage();
-    if let Some(coverage) = coverage {
+    if let Some(coverage) = fixture.coverage() {
         single_line(
             ui,
             pos2(x, rect.top() + 62.),
@@ -420,7 +419,7 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bo
     );
     ui.new_child(egui::UiBuilder::new().max_rect(actions))
         .horizontal(|ui| {
-            let selected = if signal_count > 0 {
+            if signal_count > 0 {
                 ui.add(action(format!("Ver señales ({signal_count})"), true))
                     .clicked()
             } else {
@@ -431,21 +430,7 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bo
                 };
                 ui.label(RichText::new(status).size(13.).color(MUTED));
                 false
-            };
-            if let Some(coverage) = coverage {
-                for (radio, url) in coverage
-                    .radio
-                    .iter()
-                    .filter_map(|radio| radio.link().map(|url| (radio, url)))
-                {
-                    ui.hyperlink_to(
-                        RichText::new(format!("Escuchar {} ↗", radio.name)).color(BLUE_LIGHT),
-                        url.as_str(),
-                    )
-                    .on_hover_text("Relato anunciado por la emisora para este partido");
-                }
             }
-            selected
         })
         .inner
 }
