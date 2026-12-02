@@ -119,22 +119,24 @@ pub fn saved_channels() -> Vec<Signal> {
         .collect()
 }
 
+pub fn tnt_official_channels() -> impl Iterator<Item = (&'static str, Url)> {
+    settings().official_channel.iter().filter_map(|entry| {
+        Url::parse(&entry.url)
+            .ok()
+            .filter(net::valid_https)
+            .map(|url| (entry.name.as_str(), url))
+    })
+}
+
 pub fn tnt_channels() -> Vec<Signal> {
-    let mut signals: Vec<_> = settings()
-        .official_channel
-        .iter()
+    let mut signals: Vec<_> = tnt_official_channels()
         .enumerate()
-        .filter_map(|(index, entry)| {
-            Url::parse(&entry.url)
-                .ok()
-                .filter(net::valid_https)
-                .map(|url| Signal {
-                    id: format!("official-tnt-{}", index + 1),
-                    label: format!("{} (oficial)", entry.name),
-                    embed_url: url.to_string(),
-                    kind: "official".into(),
-                    weight: index as u16,
-                })
+        .map(|(index, (name, url))| Signal {
+            id: format!("official-tnt-{}", index + 1),
+            label: format!("{name} (oficial)"),
+            embed_url: url.to_string(),
+            kind: "official".into(),
+            weight: index as u16,
         })
         .collect();
     let offset = signals.len() as u16;

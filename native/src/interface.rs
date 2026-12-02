@@ -114,7 +114,7 @@ pub fn draw(app: &mut App, ctx: &Context) -> Option<Rect> {
             }
             match app.section {
                 Section::Matches => calendar(app, ui, now, today, &mut selection),
-                Section::Club => club_page(app, ui, now),
+                Section::Club => club_page(app, ui, now, &mut selection),
                 Section::Channels => channels(ui, now, &mut selection),
             }
             None
@@ -166,7 +166,7 @@ fn header(app: &mut App, ctx: &Context) {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             let club_tab = app.section == Section::Club;
                             let busy = if club_tab {
-                                app.club_loading.is_some()
+                                app.club_loading.is_some() || app.loading.is_some()
                             } else {
                                 app.loading.is_some()
                             };
@@ -175,10 +175,9 @@ fn header(app: &mut App, ctx: &Context) {
                                 action("Actualizar", false),
                             );
                             if refresh.clicked() {
+                                app.reload(ctx);
                                 if club_tab {
                                     app.reload_club(ctx);
-                                } else {
-                                    app.reload(ctx);
                                 }
                             }
                             if ui
@@ -205,7 +204,7 @@ fn header(app: &mut App, ctx: &Context) {
         });
 }
 
-fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>) {
+fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>, selection: &mut Option<Event>) {
     let (hero, _) = ui.allocate_exact_size(vec2(ui.available_width(), 148.), Sense::hover());
     ui.painter()
         .rect_filled(hero, 18., Color32::from_rgb(19, 49, 134));
@@ -253,7 +252,7 @@ fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>) {
     single_line(
         ui,
         pos2(x, hero.top() + 90.),
-        "Próximos partidos",
+        "Partidos y transmisiones",
         16.,
         available,
         BLUE_LIGHT,
@@ -298,7 +297,7 @@ fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>) {
     let mut fixtures = calendar
         .fixtures
         .iter()
-        .filter(|fixture| fixture.upcoming(now))
+        .filter(|fixture| fixture.visible(now))
         .peekable();
     if fixtures.peek().is_none() {
         ui.label(RichText::new("No hay próximos partidos publicados.").color(MUTED));
@@ -309,13 +308,19 @@ fn club_page(app: &App, ui: &mut Ui, now: DateTime<Utc>) {
         .id_salt("agenda de la U")
         .show(ui, |ui| {
             for fixture in fixtures {
-                club_fixture(ui, fixture);
+                let event = fixture.transmissions(&app.agenda.events);
+                let count = event
+                    .as_ref()
+                    .map_or(0, |event| resolve::signals(event).len());
+                if club_fixture(ui, fixture, count, app.loading.is_some()) {
+                    *selection = event;
+                }
             }
         });
 }
 
-fn club_fixture(ui: &mut Ui, fixture: &Fixture) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 79.), Sense::hover());
+fn club_fixture(ui: &mut Ui, fixture: &Fixture, signal_count: usize, loading: bool) -> bool {
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 114.), Sense::hover());
     ui.painter().rect(
         rect,
         13.,
@@ -378,13 +383,18 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture) {
         width,
         WHITE,
     );
-    let role = if fixture.is_home { "Local" } else { "Visita" };
+    let (role, accent) = if fixture.live {
+        ("En vivo", RED)
+    } else if fixture.is_home {
+        ("Local", BLUE)
+    } else {
+        ("Visita", PANEL)
+    };
     let badge = Rect::from_min_size(
-        pos2(rect.right() - 75., rect.center().y - 13.),
+        pos2(rect.right() - 75., tile.center().y - 13.),
         vec2(60., 26.),
     );
-    ui.painter()
-        .rect_filled(badge, 7., if fixture.is_home { BLUE } else { PANEL });
+    ui.painter().rect_filled(badge, 7., accent);
     ui.painter().text(
         badge.center(),
         Align2::CENTER_CENTER,
@@ -392,6 +402,37 @@ fn club_fixture(ui: &mut Ui, fixture: &Fixture) {
         FontId::proportional(12.),
         WHITE,
     );
+
+    let actions = Rect::from_min_max(
+        pos2(x, rect.top() + 70.),
+        pos2(rect.right() - 13., rect.bottom() - 10.),
+    );
+    ui.new_child(egui::UiBuilder::new().max_rect(actions))
+        .horizontal(|ui| {
+            let selected = if signal_count > 0 {
+                ui.add(action(format!("Ver señales ({signal_count})"), true))
+                    .clicked()
+            } else {
+                let status = if loading {
+                    "Consultando señales…"
+                } else {
+                    "Sin señales en la agenda"
+                };
+                ui.label(RichText::new(status).size(13.).color(MUTED));
+                false
+            };
+            if fixture.has_tnt_coverage() {
+                for (name, url) in resolve::tnt_official_channels() {
+                    ui.hyperlink_to(
+                        RichText::new(format!("{name} ↗")).color(BLUE_LIGHT),
+                        url.as_str(),
+                    )
+                    .on_hover_text("Programación oficial de TNT Sports · requiere suscripción");
+                }
+            }
+            selected
+        })
+        .inner
 }
 
 fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Option<Event>) {
@@ -506,7 +547,8 @@ fn signals(app: &mut App, ctx: &Context, now: DateTime<Utc>, selection: &mut Opt
                         });
                     } else {
                         ui.label(RichText::new("Sin señal disponible").color(AMBER));
-                        if club(event)
+                        if app.section != Section::Club
+                            && club(event)
                             && ui
                                 .add_sized(
                                     [ui.available_width(), 36.],

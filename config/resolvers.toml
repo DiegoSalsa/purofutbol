@@ -90,7 +90,7 @@ extractor = "iframe_source"
 
 [[official_channel]]
 name = "HBO Max · TNT Sports"
-url = "https://www.hbomax.com/cl/es/tnt-sports"
+url = "https://www.hbomax.com/cl/es/sports/tnt-sports"
 
 # Entradas estables recuperadas del historial M3U de PuroFútbol.
 

@@ -1,5 +1,9 @@
-use crate::{config::config, model::day, net};
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use crate::{
+    config::config,
+    model::{Event, day, slug},
+    net,
+};
+use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -16,14 +20,78 @@ pub struct Fixture {
     pub home: String,
     pub away: String,
     pub is_home: bool,
+    pub live: bool,
     pub competition: String,
     pub phase: Option<&'static str>,
+    league_slug: String,
 }
 
 impl Fixture {
-    pub fn upcoming(&self, now: DateTime<Utc>) -> bool {
-        self.kickoff
-            .map_or_else(|| self.day >= day(now), |kickoff| kickoff > now)
+    pub fn visible(&self, now: DateTime<Utc>) -> bool {
+        self.kickoff.map_or_else(
+            || self.day >= day(now),
+            |kickoff| kickoff >= now || (self.live && now - kickoff < Duration::hours(4)),
+        )
+    }
+
+    pub fn has_tnt_coverage(&self) -> bool {
+        matches!(self.league_slug.as_str(), "chi.1" | "chi.copa_chi")
+    }
+
+    pub fn transmissions(&self, agenda: &[Event]) -> Option<Event> {
+        let home = team_key(&self.home);
+        let away = team_key(&self.away);
+        let mut matches = agenda.iter().filter(|event| {
+            (!event.references.is_empty() || !event.signals.is_empty())
+                && matches!(event.sport.as_str(), "futbol" | "otros")
+                && day(event.starts_at) == self.day
+                && self
+                    .kickoff
+                    .is_none_or(|kickoff| (event.starts_at - kickoff).abs() <= Duration::hours(2))
+                && event
+                    .home
+                    .as_deref()
+                    .is_some_and(|name| team_key(name) == home)
+                && event
+                    .away
+                    .as_deref()
+                    .is_some_and(|name| team_key(name) == away)
+        });
+        let mut event = matches.next()?.clone();
+        event.title = format!("{} vs {}", self.home, self.away);
+        event.league = Some(self.competition.clone());
+        event.home = Some(self.home.clone());
+        event.away = Some(self.away.clone());
+        event.starts_at = self.kickoff.unwrap_or(event.starts_at);
+        event.live_hint |= self.live;
+        for candidate in matches {
+            event.sources.extend(candidate.sources.iter().cloned());
+            event
+                .references
+                .extend(candidate.references.iter().cloned());
+            event.signals.extend(candidate.signals.iter().cloned());
+            event.live_hint |= candidate.live_hint;
+        }
+        let mut references = HashSet::new();
+        event
+            .references
+            .retain(|url| references.insert(url.clone()));
+        let mut streams = HashSet::new();
+        event
+            .signals
+            .retain(|signal| streams.insert((signal.kind.clone(), signal.embed_url.clone())));
+        event.declared = event.references.len();
+        Some(event)
+    }
+}
+
+fn team_key(name: &str) -> String {
+    let key = slug(name);
+    match key.as_str() {
+        "u-de-chile" | "u-chile" | "universidad-chile" => "universidad-de-chile".into(),
+        "u-la-calera" | "la-calera" | "union-calera" => "union-la-calera".into(),
+        "coquimbo-u" => "coquimbo-unido".into(),
+        _ => key,
     }
 }
 
@@ -128,7 +196,7 @@ fn parse(text: &str, team_id: &str, now: DateTime<Utc>) -> net::Result<Calendar>
     let mut fixtures = Vec::new();
     for event in events {
         if let Some(fixture) = event.fixture(team_id) {
-            if fixture.upcoming(now) && seen.insert(event.id) {
+            if fixture.visible(now) && seen.insert(event.id) {
                 fixtures.push(fixture);
             }
         }
@@ -145,7 +213,7 @@ impl ApiFixture {
         let game = self.competitions.first()?;
         let status = &game.status.detail;
         if status.completed
-            || status.state != "pre"
+            || !matches!(status.state.as_str(), "pre" | "in")
             || matches!(
                 status.name.as_str(),
                 "STATUS_POSTPONED" | "STATUS_CANCELED" | "STATUS_CANCELLED" | "STATUS_SUSPENDED"
@@ -199,8 +267,10 @@ impl ApiFixture {
             home: home.team.display_name.clone(),
             away: away.team.display_name.clone(),
             is_home,
+            live: status.state == "in",
             competition,
             phase,
+            league_slug: self.league.slug.clone(),
         })
     }
 }
@@ -251,5 +321,80 @@ mod tests {
         );
         assert!(calendar.fixtures[1].is_home);
         assert_eq!(calendar.fixtures[1].competition, "Liga de Primera");
+    }
+
+    #[test]
+    fn keeps_a_club_match_visible_while_it_is_live() {
+        let mut playing = event("123", "2026-12-06T21:00Z", "STATUS_IN_PROGRESS", true);
+        playing["competitions"][0]["status"]["type"]["state"] = json!("in");
+        let now = "2026-12-06T21:30:00Z".parse().unwrap();
+        let feed = json!({"status":"success", "events":[playing]});
+        let calendar = parse(&feed.to_string(), "4139", now).unwrap();
+        assert!(calendar.fixtures[0].live);
+        assert!(calendar.fixtures[0].visible(now));
+        assert!(!calendar.fixtures[0].visible(now + Duration::hours(4)));
+    }
+
+    #[test]
+    fn combines_agenda_sources_for_the_correct_club_fixture() {
+        let mut game = event("123", "2026-12-06T21:00Z", "STATUS_SCHEDULED", true);
+        let now = "2026-12-01T21:00:00Z".parse().unwrap();
+        let agenda_event = |home: &str, away: &str, time: &str, path: &str| {
+            serde_json::from_value::<Event>(json!({
+                "key": format!("{home}/{away}/{time}/{path}"),
+                "title": format!("{home} vs {away}"),
+                "startsAt": time, "home": home, "away": away, "sport": "futbol",
+                "references": [format!("https://example.com/{path}")]
+            }))
+            .unwrap()
+        };
+        let start = "2026-12-06T21:00:00Z";
+        let correct = agenda_event("U. de Chile", "La Calera", start, "primera");
+        let cases = [
+            agenda_event(
+                "Universidad de Chile",
+                "Coquimbo Unido",
+                start,
+                "otro-rival",
+            ),
+            agenda_event(
+                "Unión La Calera",
+                "Universidad de Chile",
+                start,
+                "localia-inversa",
+            ),
+            agenda_event(
+                "U de Chile",
+                "Unión La Calera",
+                "2026-12-07T21:00:00Z",
+                "otra-fecha",
+            ),
+            agenda_event(
+                "U de Chile",
+                "Unión La Calera",
+                "2026-12-06T17:00:00Z",
+                "otro-horario",
+            ),
+            correct.clone(),
+            correct,
+            agenda_event("Universidad de Chile", "Unión La Calera", start, "segunda"),
+        ];
+        let feed = json!({"status":"success", "events":[game.clone()]});
+        let calendar = parse(&feed.to_string(), "4139", now).unwrap();
+        let fixture = &calendar.fixtures[0];
+        assert!(fixture.has_tnt_coverage());
+        assert!(fixture.transmissions(&cases[..4]).is_none());
+        let matched = fixture.transmissions(&cases).unwrap();
+        assert_eq!(matched.title, "Universidad de Chile vs Unión La Calera");
+        assert_eq!(
+            matched.references,
+            ["https://example.com/primera", "https://example.com/segunda"]
+        );
+        assert_eq!(matched.declared, 2);
+
+        game["league"]["slug"] = json!("conmebol.libertadores");
+        let feed = json!({"status":"success", "events":[game]});
+        let calendar = parse(&feed.to_string(), "4139", now).unwrap();
+        assert!(!calendar.fixtures[0].has_tnt_coverage());
     }
 }

@@ -54,7 +54,7 @@ pub fn fold(value: &str) -> String {
         .collect()
 }
 
-fn slug(value: &str) -> String {
+pub(crate) fn slug(value: &str) -> String {
     let value = fold(value);
     let mut words: Vec<&str> = value
         .split(|c: char| !c.is_alphanumeric())
