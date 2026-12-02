@@ -254,7 +254,7 @@ impl App {
             Verdict::Ready(playback) => {
                 Player::open_embedded(playback, &event.title, bounds).map(ActivePlayer::Native)
             }
-            Verdict::Browser(url) => {
+            Verdict::Browser(url) | Verdict::Official(url) => {
                 WebPlayer::open(url, frame, bounds, ctx).map(ActivePlayer::Web)
             }
             _ => return,
@@ -305,7 +305,7 @@ impl App {
         {
             let (index, status) = self.statuses.iter().enumerate().find(|(index, status)| {
                 !self.tried.contains(index)
-                    && !matches!(status, Verdict::Dead | Verdict::Unsupported)
+                    && !matches!(status, Verdict::Dead | Verdict::Unsupported(_))
             })?;
             return matches!(status, Verdict::Ready(_)).then_some(index);
         }
