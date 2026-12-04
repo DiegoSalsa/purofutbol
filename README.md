@@ -6,7 +6,7 @@ Guía deportiva para Windows y macOS con el calendario en hora de Chile y un rep
 
 [**Descargar para Windows x64**](https://github.com/DiegoSalsa/purofutbol/releases/latest/download/PuroFutbol-Setup-x64.exe)
 
-**Descargar para macOS** · [Mac con chip Apple (serie M)](https://github.com/DiegoSalsa/purofutbol/releases/latest/download/PuroFutbol-macOS-arm64.dmg) · [Mac con procesador Intel](https://github.com/DiegoSalsa/purofutbol/releases/latest/download/PuroFutbol-macOS-x86_64.dmg)
+**Descargar para macOS**. Los instaladores para Mac con chip Apple (serie M) e Intel están en preparación para la versión 1.2.12.
 
 En Mac, puedes ver qué procesador tienes en **menú Apple → Acerca de esta Mac**. [Versiones publicadas](https://github.com/DiegoSalsa/purofutbol/releases)
 
@@ -50,7 +50,7 @@ La compilación genera `PuroFutbol-Setup-x64.exe`, `PuroFutbol-FFplay-fuentes.ta
 
 ## Compilar la aplicación de macOS
 
-GitHub Actions compila la app para Apple Silicon (`arm64`) e Intel (`x86_64`). Al subir una etiqueta `v*`, el workflow reúne ambos `.dmg`, sus sumas SHA-256 y las fuentes de FFplay en el borrador de esa versión. Añade allí el instalador de Windows y sus archivos de distribución antes de publicar. Los tres enlaces de arriba apuntan a la última versión publicada.
+GitHub Actions compila la app para Apple Silicon (`arm64`) e Intel (`x86_64`). Al subir una etiqueta `v*`, el workflow reúne ambos `.dmg`, sus sumas SHA-256 y las fuentes de FFplay en el borrador de esa versión. Añade allí el instalador de Windows y sus archivos de distribución antes de publicar.
 
 Para compilar en un Mac con macOS 11 o posterior necesitas Rust, las Command Line Tools de Xcode (`xcode-select --install`), `cmake` y `pkg-config`:
 
