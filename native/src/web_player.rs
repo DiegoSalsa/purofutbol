@@ -309,12 +309,16 @@ v.src=__SOURCE__;
             let loaded = Rc::new(Cell::new(false));
             let repaint = ctx.clone();
             let origin = url.origin();
+            let navigation_embed = url.clone();
             let embed = url.clone();
             let started = Instant::now();
             let view = builder(bounds)
                 .with_navigation_handler(move |location| {
-                    Url::parse(&location)
-                        .is_ok_and(|url| net::valid_https(&url) && url.origin() == origin)
+                    Url::parse(&location).is_ok_and(|url| {
+                        net::valid_https(&url)
+                            && (url.origin() == origin
+                                || resolve::webview_player_request(&navigation_embed, &url))
+                    })
                 })
                 .with_on_page_load_handler(move |event, address| {
                     if matches!(event, PageLoadEvent::Finished) && !loaded.replace(true) {
