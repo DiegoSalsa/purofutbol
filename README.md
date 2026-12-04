@@ -6,7 +6,7 @@ Guía deportiva para Windows y macOS con el calendario en hora de Chile y un rep
 
 [**Descargar para Windows x64**](https://github.com/DiegoSalsa/purofutbol/releases/latest/download/PuroFutbol-Setup-x64.exe)
 
-**Descargar para macOS**. Los instaladores para Mac con chip Apple (serie M) e Intel están en preparación para la versión 1.2.12.
+**Descargar para macOS (1.2.11 beta)** · [Mac con chip Apple (serie M)](https://github.com/DiegoSalsa/purofutbol/releases/download/macos-v1.2.11-beta.1/PuroFutbol-macOS-arm64.dmg) · [Mac con procesador Intel](https://github.com/DiegoSalsa/purofutbol/releases/download/macos-v1.2.11-beta.1/PuroFutbol-macOS-x86_64.dmg)
 
 En Mac, puedes ver qué procesador tienes en **menú Apple → Acerca de esta Mac**. [Versiones publicadas](https://github.com/DiegoSalsa/purofutbol/releases)
 
@@ -50,16 +50,19 @@ La compilación genera `PuroFutbol-Setup-x64.exe`, `PuroFutbol-FFplay-fuentes.ta
 
 ## Compilar la aplicación de macOS
 
-GitHub Actions compila la app para Apple Silicon (`arm64`) e Intel (`x86_64`). Al subir una etiqueta `v*`, el workflow reúne ambos `.dmg`, sus sumas SHA-256 y las fuentes de FFplay en el borrador de esa versión. Añade allí el instalador de Windows y sus archivos de distribución antes de publicar.
-
-Para compilar en un Mac con macOS 11 o posterior necesitas Rust, las Command Line Tools de Xcode (`xcode-select --install`), `cmake` y `pkg-config`:
+Compila a partir de la etiqueta de la versión que vas a distribuir. En el Mac necesitas Rust, las Command Line Tools de Xcode (`xcode-select --install`), `cmake`, `pkg-config` y `nasm` para Intel.
 
 ```sh
+cargo test --locked --manifest-path native/Cargo.toml
 sh native/installer/build-ffplay-macos.sh release/native/player
 sh native/installer/package-macos.sh release/native/player
 ```
 
 El resultado queda en `release/native/`. WebKit reproduce HLS en la app y FFplay abre las señales MPEG-TS en su propia ventana. El paquete de prueba usa firma ad hoc. Para una distribución pública con Developer ID, firma y notariza la app y el paquete. [Documentación de Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/)
+
+### Adjuntar los instaladores en GitHub
+
+En Windows, genera el `.exe` con `package.ps1`. Para macOS, genera un `.dmg` para Apple Silicon (`arm64`) y otro para Intel (`x86_64`). Adjunta los instaladores, sus sumas SHA-256 y los archivos de fuentes de FFplay al borrador de la versión que corresponde a cada compilación. La publicación se puede completar desde **Releases** o con GitHub CLI. [Publicar versiones en GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
 ## Guía web
 

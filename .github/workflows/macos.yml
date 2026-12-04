@@ -1,10 +1,6 @@
-name: macOS
+name: Verificación de macOS
 
 on:
-  push:
-    branches: ['**']
-    tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -53,47 +49,4 @@ jobs:
             release/native/PuroFutbol-macOS-${{ matrix.arch }}.dmg
             release/native/PuroFutbol-macOS-${{ matrix.arch }}.dmg.sha256
             release/native/PuroFutbol-FFplay-fuentes-macos.tar
-
-  attach:
-    name: Adjuntar macOS al borrador
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: macos-release-${{ github.ref_name }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: PuroFutbol-macOS-*
-          path: artifacts
-      - name: Verificar y adjuntar los dos instaladores
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          files=()
-          for arch in arm64 x86_64; do
-            dir="artifacts/PuroFutbol-macOS-$arch"
-            dmg="PuroFutbol-macOS-$arch.dmg"
-            (cd "$dir" && sha256sum --check "$dmg.sha256")
-            files+=("$dir/$dmg" "$dir/$dmg.sha256")
-          done
-
-          source_dir="artifacts/PuroFutbol-macOS-arm64"
-          sources="PuroFutbol-FFplay-fuentes-macos.tar"
-          (cd "$source_dir" && sha256sum "$sources" > "$sources.sha256")
-          files+=("$source_dir/$sources" "$source_dir/$sources.sha256")
-
-          if ! draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)"; then
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-              --title "PuroFútbol ${GITHUB_REF_NAME#v}" --generate-notes
-            draft=true
-          fi
-          if [[ "$draft" != true ]]; then
-            echo "::error::La versión ya está publicada. Usa un borrador para reunir los instaladores."
-            exit 1
-          fi
-          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            release/native/PuroFutbol-FFplay-fuentes-macos.tar.sha256
