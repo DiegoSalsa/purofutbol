@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PuroFútbol</title>
+<meta name="description" content="Partidos, La U y canales del fútbol chileno.">
+<meta name="theme-color" content="#101712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PuroFútbol">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><h1>PuroFútbol</h1><span id="sub" class="sub"></span></header>
+<main id="view" aria-live="polite"></main>
+<div id="player" class="player" hidden>
+  <div class="player-bar"><strong id="p-title"></strong><button id="p-close" type="button" aria-label="Cerrar">Cerrar</button></div>
+  <div id="p-stage" class="stage"></div>
+  <p id="p-msg" class="msg"></p>
+</div>
+<nav class="tabs" aria-label="Secciones">
+  <button type="button" data-tab="partidos" aria-current="page">Partidos</button>
+  <button type="button" data-tab="la-u">La U</button>
+  <button type="button" data-tab="canales">Canales</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
